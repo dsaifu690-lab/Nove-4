@@ -1,0 +1,31 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: |
+          z=$(ls nova-v*.zip | sort -V | tail -1)
+          echo "Using $z"
+          unzip -o "$z" -d project
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.2
+      - name: Build
+        run: |
+          s=$(find project -name settings.gradle.kts | head -1)
+          echo "Found project at: $s"
+          cd "$(dirname "$s")"
+          gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nova-apk
+          path: project/**/app-debug.apk
